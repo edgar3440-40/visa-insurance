@@ -1,0 +1,111 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// User model for authentication
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      UserRole @default(STAFF)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+enum UserRole {
+  ADMIN
+  STAFF
+  VIEW_ONLY
+}
+
+// Person model
+model Person {
+  id        String   @id @default(cuid())
+  firstName String
+  lastName  String
+  email     String?
+  phone     String?
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  visas      Visa[]
+  insurances Insurance[]
+
+  @@map("people")
+}
+
+// Visa model
+model Visa {
+  id            String       @id @default(cuid())
+  personId      String
+  person        Person       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  documentNo    String       @unique
+  visaType      String
+  issuedDate    DateTime
+  expiryDate    DateTime
+  status        DocumentStatus @default(VALID)
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([personId])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("visas")
+}
+
+// Insurance model
+model Insurance {
+  id            String       @id @default(cuid())
+  personId      String
+  person        Person       @relation(fields: [personId], references: [id], onDelete: Cascade)
+  policyNo      String       @unique
+  insuranceType String
+  provider      String
+  issuedDate    DateTime
+  expiryDate    DateTime
+  status        DocumentStatus @default(VALID)
+  notes         String?
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([personId])
+  @@index([expiryDate])
+  @@index([status])
+  @@map("insurances")
+}
+
+enum DocumentStatus {
+  VALID
+  EXPIRING
+  EXPIRED
+}
+
+// Notification log for tracking sent notifications
+model NotificationLog {
+  id          String   @id @default(cuid())
+  documentId  String
+  documentType String // "VISA" or "INSURANCE"
+  personId    String
+  message     String
+  status      String   @default("SENT")
+  createdAt   DateTime @default(now())
+
+  @@index([personId])
+  @@index([createdAt])
+  @@map("notification_logs")
+}
